@@ -1,0 +1,18 @@
+Options -Indexes
+RewriteEngine On
+
+# Archivos reales (visitas.js, estilos, iconos) se sirven directamente; el resto va a index.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L,QSA]
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  <FilesMatch "\.(js|css|svg)$">
+    Header set Cache-Control "public, max-age=3600"
+  </FilesMatch>
+  # El código de seguimiento se carga desde otras webs
+  <Files "visitas.js">
+    Header set Access-Control-Allow-Origin "*"
+    Header set Cross-Origin-Resource-Policy "cross-origin"
+  </Files>
+</IfModule>
