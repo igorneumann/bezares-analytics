@@ -240,6 +240,9 @@ class Web
         $since = time() - 14 * 86400;
         $r = array_filter((array) ($d['r'] ?? array()), function ($x) use ($since) { return (int) ($x['at'] ?? 0) >= $since; });
         $items = '';
+        if (isset($r['origin']) && self::site_of($r['origin']['host']) !== '') { // ya se ha autorizado: el aviso sobra
+            unset($r['origin']);
+        }
         if (isset($r['origin'])) {
             $o = $r['origin']['host'];
             $items .= '<li class="bad"><b>Llegan visitas de ' . h($o) . ', que no está entre las webs autorizadas: no se cuentan.</b> <span class="muted">(' . h(self::ago((int) $r['origin']['at'])) . ')</span>'
@@ -268,7 +271,12 @@ class Web
         $items = $sus . $items;
         $head = $ok ? '<span class="pill ok">Funcionando</span> Última visita contada: ' . h(self::ago($ok)) . (!empty($d['site']) ? ' · ' . h($d['site']) : '') . ' · <a href="/install#comprobar">Comprobar la instalación</a>'
             : '<span class="pill' . (isset($r['origin']) ? ' no' : '') . '">Sin visitas todavía</span> Todavía no se ha contado ninguna visita. ' . (trusted_origins() ? 'Instala el código en tu web y <a href="/install#comprobar">compruébalo</a>.' : 'Primero añade tu web en <a href="/settings">Configuración</a>.');
-        return '<div class="card web-status"><p class="web-status-h">' . $head . '</p>' . ($items !== '' ? '<ul>' . $items . '</ul>' : '') . self::recent() . '</div>';
+        $more = ($items !== '' ? '<ul>' . $items . '</ul>' : '') . self::recent();
+        if ($more === '') {
+            return '<div class="card web-status"><p class="web-status-h">' . $head . '</p></div>';
+        }
+        // una línea que se despliega; se abre sola si hay algo que arreglar (una web sin autorizar, un error al guardar)
+        return '<details class="card web-status"' . (strpos($items, 'class="bad"') !== false ? ' open' : '') . '><summary class="web-status-h">' . $head . '</summary>' . $more . '</details>';
     }
 
     /** Las últimas visitas recibidas, con lo que mandó el navegador y si se apartó (para ver por qué una visita no cuenta). */
