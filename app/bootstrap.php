@@ -347,7 +347,7 @@ class DB
                 null, array('UNIQUE username (username)')),
             'tokens' => array(array($id, 'user_id INT UNSIGNED NOT NULL', 'token_hash CHAR(64) NOT NULL', 'expires_at INT NOT NULL'), null, array('UNIQUE token_hash (token_hash)', 'user_id (user_id)')),
             'rate_limits' => array(array('k VARCHAR(100) NOT NULL', 'n INT UNSIGNED NOT NULL DEFAULT 0', 'window_end INT NOT NULL'), 'k', array()),
-            // Visitas (13 meses; vid = resumen diario que se vacía a los 2 días; bot = por qué es sospechosa, 0 si es de una persona)
+            // Visitas (25 meses por defecto, en Configuración; vid = resumen diario que se vacía a los 2 días; bot = por qué es sospechosa, 0 si es de una persona)
             'web_visits' => array(array($id, 'site VARCHAR(120) NOT NULL', "vid CHAR(32) NOT NULL DEFAULT ''", 'day DATE NOT NULL', 'started_at DATETIME NOT NULL', 'last_at DATETIME NOT NULL',
                 'pages SMALLINT UNSIGNED NOT NULL DEFAULT 0', 'secs INT UNSIGNED NOT NULL DEFAULT 0', "entry VARCHAR(255) NOT NULL DEFAULT ''", "exit_path VARCHAR(255) NOT NULL DEFAULT ''",
                 "source VARCHAR(120) NOT NULL DEFAULT ''", "ref VARCHAR(120) NOT NULL DEFAULT ''", "utm_source VARCHAR(80) NOT NULL DEFAULT ''", "utm_medium VARCHAR(80) NOT NULL DEFAULT ''",

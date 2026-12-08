@@ -24,7 +24,7 @@ Analítica web propia, sin cookies, para `analytics.bezares.com`. Es la pantalla
 - Sin cookies ni nada guardado en el navegador. Cada visitante se reconoce con un resumen (HMAC) de su IP, navegador y web con una clave que cambia cada día; el resumen se borra a los 2 días. Nunca se guarda la IP.
 - No cuenta a quien tiene «No rastrear» o Global Privacy Control.
 - Con **Complianz**, el plugin espera por defecto al consentimiento de **estadísticas** y deja de contar si se rechaza o se retira (`bzaStop()`).
-- Visitas sueltas: 13 meses. Totales de cada día: siempre. La limpieza se hace sola.
+- Visitas sueltas: 25 meses por defecto (se cambia en **Configuración**; 0 = siempre). Totales de cada día: siempre. La limpieza se hace sola.
 
 ## Requisitos
 

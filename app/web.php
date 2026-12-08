@@ -10,7 +10,7 @@
  *    el país, el idioma, el ancho de pantalla redondeado, la página (sin parámetros, salvo los utm_*) y el dominio de la
  *    referencia.
  *  - Con Do Not Track o Global Privacy Control no se cuenta nada (lo mira el script y también el servidor).
- *  - Las visitas sueltas se guardan 13 meses; los totales de cada día (web_days), siempre.
+ *  - Las visitas sueltas se guardan los meses de Configuración (25 si no se cambia; 0 = siempre); los totales de cada día (web_days), siempre.
  * Solo cuentan las webs autorizadas y el envío tiene límite de peticiones por IP.
  *
  * Robots: los que se presentan como tales (Googlebot, GPTBot, vistas previas de las redes…) no son visitas; de ellos solo
@@ -20,7 +20,21 @@
  */
 class Web
 {
-    const KEEP_MONTHS = 13;
+    const KEEP_MONTHS = 25; // por defecto; se cambia en Configuración (0 = no se borran nunca)
+
+    /** Meses que se guardan las visitas sueltas (0 = siempre). */
+    public static function keep_months()
+    {
+        $v = Settings::get('keep_months');
+        return $v === null || $v === '' ? self::KEEP_MONTHS : max(0, min(120, (int) $v));
+    }
+
+    /** «25 meses» o «siempre», para los textos. */
+    public static function keep_text()
+    {
+        $m = self::keep_months();
+        return $m ? $m . ' meses' : 'siempre';
+    }
     const LIVE_MIN = 5; // «ahora en la web»: actividad en los últimos 5 minutos
     const VISIT_GAP = 1800; // 30 minutos sin actividad: visita nueva
     const BOTS = '/bot|crawl|spider|slurp|facebookexternalhit|embedly|preview|lighthouse|headless|curl|wget|python|java\/|go-http|okhttp|monitor|uptime|pingdom|scan/i';
@@ -523,7 +537,11 @@ class Web
         DB::exec('DELETE FROM tokens WHERE expires_at < ?', array(time()));
         // el resumen que reconoce al visitante solo sirve el mismo día: a los 2 días se borra
         $n = DB::exec("UPDATE web_visits SET vid = '' WHERE vid <> '' AND day < ?", array(date('Y-m-d', strtotime('-2 days'))))->rowCount();
-        $cut = date('Y-m-d', strtotime('-' . self::KEEP_MONTHS . ' months'));
+        $keep = self::keep_months();
+        if (!$keep) {
+            return $n; // se guardan siempre
+        }
+        $cut = date('Y-m-d', strtotime('-' . $keep . ' months'));
         $min = (int) DB::val('SELECT COALESCE(MAX(id), 0) FROM web_visits WHERE day < ?', array($cut));
         if ($min) {
             DB::exec('DELETE FROM web_hits WHERE visit_id <= ?', array($min));

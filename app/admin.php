@@ -386,7 +386,7 @@ class Admin
             . '<li>La página (sin parámetros, salvo los utm_*), el dominio desde el que llegan, el tipo de dispositivo, la familia del navegador y del sistema, el país, el idioma, el ancho de pantalla redondeado y el tiempo en cada página.</li>'
             . '<li>Sin cookies ni nada guardado en el navegador: cada visitante se reconoce con un resumen que cambia cada día y se borra a los 2 días. Nunca se guarda la IP.</li>'
             . '<li>Quien tiene activado «No rastrear» (Do Not Track) o Global Privacy Control no se cuenta.</li>'
-            . '<li>Las visitas se guardan ' . Web::KEEP_MONTHS . ' meses; los totales de cada día, siempre.</li>'
+            . '<li>' . (Web::keep_months() ? 'Las visitas se guardan ' . Web::keep_text() . '; los totales de cada día, siempre.' : 'Las visitas y los totales de cada día se guardan siempre.') . ' <a href="/settings#guardar">Cambiar</a></li>'
             . '<li>Los robots que se presentan como tales no cuentan; de ellos solo se guarda su nombre y cuántas páginas piden.</li>'
             . '</ul><p class="muted">Menciónalo en la política de privacidad de tu web.</p></div></div></div>';
         self::layout('Instalar', 'El código de seguimiento para tu web.', $o, $me);
@@ -397,6 +397,12 @@ class Admin
     private static function settings($method, array $me)
     {
         if ($method === 'POST') {
+            if (post('accion') === 'keep') {
+                $m = max(0, min(120, (int) post('keep_months')));
+                Settings::set('keep_months', $m);
+                self::flash($m ? 'Guardado: las visitas sueltas se guardan ' . $m . ' meses; las más antiguas se borran en la limpieza de cada día.' : 'Guardado: las visitas no se borran nunca.');
+                redirect('/settings');
+            }
             if (post('accion') === 'frames') {
                 $list = parse_origins(post('frame_origins'));
                 $bad = array_filter($list, function ($o) { return strpos($o, 'https://') !== 0 && !preg_match('#^http://(localhost|127\.0\.0\.1)(:\d+)?$#', $o); });
@@ -423,7 +429,12 @@ class Admin
             . '<small>Dentro del marco hay que iniciar sesión igual. Si una web es de otro dominio (no *.' . h(site_of_host((string) parse_url(base_url(), PHP_URL_HOST))) . '), la sesión se guarda aparte para ese marco: el navegador lo exige.</small></div>'
             . (frame_origins() ? '<p><b>Código para la otra web:</b></p><textarea class="codebox" id="frame-code" rows="2" readonly>' . h('<iframe src="' . base_url() . '/" title="Bezares Analytics" style="width:100%;height:90vh;border:0"></iframe>') . '</textarea><button type="button" class="btn btn-secondary btn-sm" data-copy="frame-code">Copiar código</button><p></p>' : '')
             . '<button class="btn btn-primary">Guardar</button></form>'
-            . '<div class="card"><h2>Datos guardados</h2><ul class="muted"><li>Visitas sueltas: ' . Web::KEEP_MONTHS . ' meses. Totales de cada día: siempre.</li><li>La limpieza se hace sola una vez al día.</li>'
+            . '<form method="post" class="card" id="guardar">' . self::csrf_field() . '<input type="hidden" name="accion" value="keep"><h2>Cuánto tiempo se guardan las visitas</h2>'
+            . '<p class="muted">Las visitas sueltas (páginas, tiempo, de dónde llegan…) se borran cuando pasan este plazo, en la limpieza de cada día. Los totales de cada día (visitas, visitantes, páginas vistas, conversiones) se guardan siempre, así que las gráficas largas siguen saliendo.</p>'
+            . '<div class="field"><label for="keep">Meses</label><input type="number" id="keep" name="keep_months" min="0" max="120" value="' . Web::keep_months() . '" style="max-width:120px">'
+            . '<small>Por defecto, ' . Web::KEEP_MONTHS . '. 0 = no se borran nunca. Al bajarlo, las visitas más antiguas se borran en la próxima limpieza y no se pueden recuperar.</small></div>'
+            . '<button class="btn btn-primary">Guardar</button></form>'
+            . '<div class="card"><h2>Datos guardados</h2><ul class="muted"><li>Visitas sueltas: ' . h(Web::keep_text()) . '. Totales de cada día: siempre.</li><li>La limpieza se hace sola una vez al día.</li>'
             . '<li>Base de datos: ' . (DB::sqlite() ? 'SQLite (pruebas)' : 'MySQL') . ' · Zona horaria: ' . h(date_default_timezone_get()) . '</li></ul></div>';
         self::layout('Configuración', '', $o, $me);
     }
