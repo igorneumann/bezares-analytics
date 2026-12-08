@@ -136,15 +136,80 @@ function enforce_https()
     }
 }
 
-/** Cabeceras del panel: solo scripts y estilos propios, sin marcos, sin enviar la dirección a otras webs. */
+/** Webs que pueden mostrar el panel dentro de un iframe (Configuración → «Mostrar el panel en otras webs»). */
+function frame_origins()
+{
+    static $v = null;
+    if ($v === null) {
+        try {
+            $v = parse_origins((string) Settings::get('frame_origins', ''));
+        } catch (Throwable $e) {
+            $v = array(); // sin base de datos (antes de instalar): ninguna
+        }
+    }
+    return $v;
+}
+
+/** El dominio registrable (bezares.com de analytics.bezares.com), para saber si una web es «del mismo sitio». */
+function site_of_host($host)
+{
+    $p = explode('.', strtolower((string) $host));
+    $n = count($p);
+    // dominios de segundo nivel por países (co.uk, com.es, com.mx…): una etiqueta más
+    $keep = $n >= 3 && strlen($p[$n - 1]) === 2 && in_array($p[$n - 2], array('co', 'com', 'org', 'net', 'gob', 'gov', 'edu', 'ac'), true) ? 3 : 2;
+    return implode('.', array_slice($p, -$keep));
+}
+
+/**
+ * Si alguna web autorizada para el iframe es de otro sitio (otro dominio): entonces las cookies de la sesión han de ir con
+ * SameSite=None; Secure; Partitioned para que el navegador las mande dentro del marco. Las de *.bezares.com no lo necesitan.
+ */
+function embed_cross_site()
+{
+    if (!is_https()) {
+        return false; // SameSite=None exige https
+    }
+    $me = site_of_host((string) parse_url(base_url(), PHP_URL_HOST));
+    foreach (frame_origins() as $o) {
+        if (site_of_host((string) parse_url($o, PHP_URL_HOST)) !== $me) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Cabeceras del panel: solo scripts y estilos propios, sin enviar la dirección a otras webs; en marcos, solo las webs autorizadas. */
 function security_headers()
 {
-    header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    $frames = frame_origins();
+    // frame-ancestors admite una lista; X-Frame-Options no (solo DENY o SAMEORIGIN), así que solo se manda sin webs autorizadas
+    $fa = $frames ? "'self' " . implode(' ', $frames) : "'none'";
+    header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors $fa; base-uri 'none'; form-action 'self'");
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: no-referrer');
-    header('X-Frame-Options: DENY');
+    if (!$frames) {
+        header('X-Frame-Options: DENY');
+    }
     if (is_https()) {
         header('Strict-Transport-Security: max-age=31536000');
+    }
+    if (embed_cross_site()) {
+        // PHP aún no sabe poner «Partitioned» (cookies con partición, CHIPS): se añade a las cookies del panel antes de enviar
+        header_register_callback(function () {
+            $cookies = array();
+            foreach (headers_list() as $hd) {
+                if (stripos($hd, 'Set-Cookie:') === 0) {
+                    $cookies[] = trim(substr($hd, 11));
+                }
+            }
+            if (!$cookies) {
+                return;
+            }
+            header_remove('Set-Cookie');
+            foreach ($cookies as $c) {
+                header('Set-Cookie: ' . $c . (preg_match('/^bza(_remember)?=/', $c) && stripos($c, 'partitioned') === false ? '; Partitioned' : ''), false);
+            }
+        });
     }
 }
 

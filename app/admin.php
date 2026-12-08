@@ -66,7 +66,7 @@ class Admin
 
     private static function set_remember_cookie($value, $expires)
     {
-        setcookie(self::REMEMBER_COOKIE, $value, array('expires' => $expires, 'path' => '/', 'secure' => is_https(), 'httponly' => true, 'samesite' => 'Strict'));
+        setcookie(self::REMEMBER_COOKIE, $value, array('expires' => $expires, 'path' => '/', 'secure' => is_https(), 'httponly' => true, 'samesite' => embed_cross_site() ? 'None' : 'Strict'));
     }
 
     /** Huella de la contraseña: si cambia, las sesiones abiertas con la anterior dejan de valer. */
@@ -130,9 +130,11 @@ class Admin
     public static function handle($method, $path)
     {
         session_name('bza');
-        session_set_cookie_params(array('lifetime' => 0, 'path' => '/', 'secure' => is_https(), 'httponly' => true, 'samesite' => 'Lax'));
+        security_headers(); // antes de la sesión: decide si las cookies han de valer dentro de un iframe de otra web
+        // Dentro de un iframe de otra web, el navegador solo manda la cookie con SameSite=None (y Secure); el formulario
+        // sigue protegido por su clave (csrf) y frame-ancestors solo deja enmarcar el panel a las webs autorizadas.
+        session_set_cookie_params(array('lifetime' => 0, 'path' => '/', 'secure' => is_https(), 'httponly' => true, 'samesite' => embed_cross_site() ? 'None' : 'Lax'));
         session_start();
-        security_headers();
         header('Cache-Control: no-store');
 
         if (!is_file(BZA_ROOT . '/config.php')) {
@@ -224,7 +226,7 @@ class Admin
 
     private static function auth_page($title, $body, $sub = '')
     {
-        echo self::head($title) . '<body><div class="auth"><div class="auth-card"><img class="logo" src="/brand/bezares-analytics-icon-light.svg" alt="Bezares Analytics" width="64" height="64"><h1>' . h($title) . '</h1>'
+        echo self::head($title) . '<body><div class="auth"><div class="auth-card"><img class="logo" src="/brand/bezares-analytics-icon.svg" alt="Bezares Analytics" width="64" height="64"><h1>' . h($title) . '</h1>'
             . '<p class="sub">' . h($sub ?: 'Bezares Analytics') . '</p>' . self::flash() . $body . '</div></div></body></html>';
         exit;
     }
@@ -365,6 +367,15 @@ class Admin
     private static function settings($method, array $me)
     {
         if ($method === 'POST') {
+            if (post('accion') === 'frames') {
+                $list = parse_origins(post('frame_origins'));
+                $bad = array_filter($list, function ($o) { return strpos($o, 'https://') !== 0 && !preg_match('#^http://(localhost|127\.0\.0\.1)(:\d+)?$#', $o); });
+                $list = array_values(array_diff($list, $bad));
+                Settings::set('frame_origins', implode("\n", $list));
+                self::flash(($list ? 'Guardado: el panel se puede mostrar dentro de ' . implode(', ', $list) . '.' : 'Guardado: el panel no se puede mostrar dentro de otras webs.')
+                    . ($bad ? ' Se han quitado ' . implode(', ', $bad) . ': solo valen webs con https://.' : ''), (bool) $bad);
+                redirect('/settings');
+            }
             $list = parse_origins(post('origins'));
             Settings::set('origins', implode("\n", $list));
             self::flash($list ? 'Webs autorizadas guardadas.' : 'Sin webs autorizadas: no se cuenta ninguna visita.', !$list);
@@ -375,6 +386,12 @@ class Admin
             . '<p class="muted">Solo se cuentan las visitas de estas webs (con o sin www, por http o https). Una por línea.</p>'
             . '<div class="field"><textarea name="origins" rows="5" placeholder="https://www.bezares.com" aria-label="Webs autorizadas">' . h((string) Settings::get('origins', '')) . '</textarea>'
             . ($extra ? '<small>Además, desde config.php: ' . h(implode(', ', $extra)) . '</small>' : '') . '</div>'
+            . '<button class="btn btn-primary">Guardar</button></form>'
+            . '<form method="post" class="card">' . self::csrf_field() . '<input type="hidden" name="accion" value="frames"><h2>Mostrar el panel en otras webs</h2>'
+            . '<p class="muted">Páginas que pueden mostrar Bezares Analytics dentro de un marco (iframe), por ejemplo la intranet o Nextcloud → Sitios externos. Una por línea, con https://. Solo cuenta el dominio: vale para todas sus páginas. Vacío: ninguna (el panel no se puede enmarcar).</p>'
+            . '<div class="field"><textarea name="frame_origins" rows="4" placeholder="https://cloud.bezares.com" aria-label="Webs que pueden mostrar el panel">' . h((string) Settings::get('frame_origins', '')) . '</textarea>'
+            . '<small>Dentro del marco hay que iniciar sesión igual. Si una web es de otro dominio (no *.' . h(site_of_host((string) parse_url(base_url(), PHP_URL_HOST))) . '), la sesión se guarda aparte para ese marco: el navegador lo exige.</small></div>'
+            . (frame_origins() ? '<p><b>Código para la otra web:</b></p><textarea class="codebox" id="frame-code" rows="2" readonly>' . h('<iframe src="' . base_url() . '/" title="Bezares Analytics" style="width:100%;height:90vh;border:0"></iframe>') . '</textarea><button type="button" class="btn btn-secondary btn-sm" data-copy="frame-code">Copiar código</button><p></p>' : '')
             . '<button class="btn btn-primary">Guardar</button></form>'
             . '<div class="card"><h2>Datos guardados</h2><ul class="muted"><li>Visitas sueltas: ' . Web::KEEP_MONTHS . ' meses. Totales de cada día: siempre.</li><li>La limpieza se hace sola una vez al día.</li>'
             . '<li>Base de datos: ' . (DB::sqlite() ? 'SQLite (pruebas)' : 'MySQL') . ' · Zona horaria: ' . h(date_default_timezone_get()) . '</li></ul></div>';

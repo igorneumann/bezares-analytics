@@ -40,6 +40,10 @@ PHP 7.4+ (`pdo_mysql`, `json`, `mbstring`), MySQL 5.7+ / MariaDB 10.3+, Apache c
 6. En WordPress, actualiza **Bezares Chat Widget** a la 1.2.0 y deja marcada «Contar las visitas en Bezares Analytics» (Ajustes → Bezares Chat). Para otra web, pega el código de **Instalar**.
 7. En Complianz, añade un servicio de estadísticas «Bezares Analytics» (sin cookies) para que salga en la política de cookies.
 
+### Mostrar el panel dentro de otra web (iframe)
+
+En **Configuración → Mostrar el panel en otras webs** se ponen las webs (con https://) que pueden enmarcar el panel, por ejemplo la intranet o Nextcloud → Sitios externos. Se aplica con `frame-ancestors` de la política de seguridad; sin ninguna, el panel no se puede enmarcar (`X-Frame-Options: DENY`). Dentro del marco hay que iniciar sesión igual. Las webs de `*.bezares.com` comparten la sesión normal; si alguna es de otro dominio, las cookies del panel pasan a `SameSite=None; Secure; Partitioned` para que el navegador las mande dentro del marco (esa sesión va aparte de la del panel abierto directamente).
+
 Los usuarios se crean y se borran en **Usuarios**; cualquiera puede ponerle una contraseña nueva a otro. El acceso tiene límite de intentos (10 por IP y 20 por usuario cada 15 minutos) y «Recordar sesión 30 días».
 
 ## Pruebas en local
