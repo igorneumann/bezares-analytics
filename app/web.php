@@ -483,8 +483,19 @@ class Web
 
     private static function where($from, $to, $site, $col = 'day', $visits = true)
     {
-        return array(" $col BETWEEN ? AND ?" . ($site !== '' ? ' AND site = ?' : '') . ($visits ? self::bot_sql(strpos($col, 'v.') === 0 ? 'v.' : '') : ''),
-            $site !== '' ? array($from, $to, $site) : array($from, $to));
+        return array(" $col BETWEEN ? AND ?" . ($site !== '' ? ' AND site IN (?, ?)' : '') . ($visits ? self::bot_sql(strpos($col, 'v.') === 0 ? 'v.' : '') : ''),
+            array_merge(array($from, $to), self::hosts($site)));
+    }
+
+    /** Una web, con y sin www (las visitas se guardan con el dominio tal cual llega). '' = todas. */
+    private static function hosts($site)
+    {
+        return $site !== '' ? array($site, 'www.' . $site) : array();
+    }
+
+    private static function bare($host)
+    {
+        return preg_replace('/^www\./', '', strtolower((string) $host));
     }
 
     private static function bot_sql($pre = '')
@@ -532,18 +543,24 @@ class Web
         return $o;
     }
 
-    public static function sites()
+    /** Las webs (sin www): las que tienen visitas y, con $authorized, también las autorizadas aunque aún no tengan. */
+    public static function sites($authorized = true)
     {
-        return DB::col('SELECT site FROM web_days GROUP BY site ORDER BY SUM(visits) DESC LIMIT 20');
+        $list = array();
+        foreach (DB::col('SELECT site FROM web_days GROUP BY site ORDER BY SUM(visits) DESC LIMIT 40') as $h) {
+            $list[self::bare($h)] = 1;
+        }
+        foreach ($authorized ? trusted_origins() : array() as $o) {
+            $list[self::bare(parse_url($o, PHP_URL_HOST))] = 1;
+        }
+        unset($list['']);
+        return array_keys($list);
     }
 
     public static function live($site = '')
     {
-        $p = array(date('Y-m-d H:i:s', time() - self::LIVE_MIN * 60));
-        if ($site !== '') {
-            $p[] = $site;
-        }
-        $w = 'last_at >= ?' . ($site !== '' ? ' AND site = ?' : '') . self::bot_sql();
+        $p = array_merge(array(date('Y-m-d H:i:s', time() - self::LIVE_MIN * 60)), self::hosts($site));
+        $w = 'last_at >= ?' . ($site !== '' ? ' AND site IN (?, ?)' : '') . self::bot_sql();
         $rows = DB::rows("SELECT exit_path path, COUNT(*) n FROM web_visits WHERE $w GROUP BY exit_path ORDER BY n DESC, exit_path LIMIT 8", $p);
         return array('n' => (int) DB::val("SELECT COUNT(*) FROM web_visits WHERE $w", $p), 'pages' => $rows);
     }
@@ -551,7 +568,7 @@ class Web
     public static function pages($from, $to, $site = '')
     {
         list($w, $p) = self::where($from, $to, $site, 'v.day');
-        $w = str_replace(' site = ?', ' v.site = ?', $w);
+        $w = str_replace(' site IN (?, ?)', ' v.site IN (?, ?)', $w);
         $rows = DB::rows("SELECT h.path, COUNT(*) views, AVG(NULLIF(h.secs, 0)) secs FROM web_hits h JOIN web_visits v ON v.id = h.visit_id WHERE $w GROUP BY h.path ORDER BY views DESC LIMIT 12", $p);
         list($w2, $p2) = self::where($from, $to, $site);
         $entry = array();
@@ -584,11 +601,8 @@ class Web
 
     public static function conversions($from, $to, $site = '')
     {
-        $p = array($from . ' 00:00:00', $to . ' 23:59:59');
-        if ($site !== '') {
-            $p[] = $site;
-        }
-        return DB::rows('SELECT e.kind, e.label, COUNT(*) n FROM web_events e JOIN web_visits v ON v.id = e.visit_id WHERE e.ts BETWEEN ? AND ?' . ($site !== '' ? ' AND v.site = ?' : '') . self::bot_sql('v.')
+        $p = array_merge(array($from . ' 00:00:00', $to . ' 23:59:59'), self::hosts($site));
+        return DB::rows('SELECT e.kind, e.label, COUNT(*) n FROM web_events e JOIN web_visits v ON v.id = e.visit_id WHERE e.ts BETWEEN ? AND ?' . ($site !== '' ? ' AND v.site IN (?, ?)' : '') . self::bot_sql('v.')
             . ' GROUP BY e.kind, e.label ORDER BY n DESC LIMIT 10', $p);
     }
 
@@ -617,7 +631,7 @@ class Web
             return array();
         }
         list($w, $p) = self::where($from, $to, $site, 'v.day');
-        $w = str_replace(' site = ?', ' v.site = ?', $w);
+        $w = str_replace(' site IN (?, ?)', ' v.site IN (?, ?)', $w);
         $in = implode(',', array_fill(0, count($steps), '?'));
         $first = array();
         foreach (DB::rows("SELECT h.visit_id, h.path, MIN(h.id) f FROM web_hits h JOIN web_visits v ON v.id = h.visit_id WHERE $w AND h.path IN ($in) GROUP BY h.visit_id, h.path LIMIT 300000", array_merge($p, $steps)) as $r) {
@@ -653,8 +667,8 @@ class Web
 
     public static function bot_stats($from, $to, $site = '')
     {
-        $w = 'day BETWEEN ? AND ?' . ($site !== '' ? ' AND site = ?' : '');
-        $p = $site !== '' ? array($from, $to, $site) : array($from, $to);
+        $w = 'day BETWEEN ? AND ?' . ($site !== '' ? ' AND site IN (?, ?)' : '');
+        $p = array_merge(array($from, $to), self::hosts($site));
         $kinds = array();
         foreach (DB::rows("SELECT kind, SUM(hits) n FROM web_bots WHERE $w GROUP BY kind", $p) as $r) {
             $kinds[$r['kind']] = (int) $r['n'];
@@ -674,7 +688,16 @@ class Web
         foreach (array('humanos' => 'Solo personas', 'todo' => 'Incluir sospechosos', 'sus' => 'Solo sospechosos') as $k => $l) {
             $o .= '<label><input type="radio" name="robots" value="' . $k . '"' . (self::$mode === $k ? ' checked' : '') . ' data-autosubmit> ' . $l . '</label>';
         }
-        return $o . '</div></div>' . ($site !== '' ? '<input type="hidden" name="web" value="' . h($site) . '">' : '');
+        return $o . '</div></div>';
+    }
+
+    /** «Web», al lado del periodo: todas o una (con y sin www juntas). */
+    private static function site_field(array $sites, $site)
+    {
+        if (!$sites) {
+            return '';
+        }
+        return '<div class="field"><label for="web">Web</label>' . UI::select('web', array('' => 'Todas') + array_combine($sites, $sites), $site, 'id="web" data-autosubmit') . '</div>';
     }
 
     private static function bot_note(array $B)
@@ -779,7 +802,7 @@ class Web
     {
         Web::retention();
         $sites = self::sites();
-        $site = in_array(get('web'), $sites, true) ? get('web') : '';
+        $site = in_array(self::bare(get('web')), $sites, true) ? self::bare(get('web')) : '';
         self::mode(get('robots'));
         if (get('ahora') !== '') {
             $L = self::live($site);
@@ -802,14 +825,7 @@ class Web
         $pad = function ($s) use ($T) { return array_slice(array_pad($s, count($T['labels']), 0), 0, count($T['labels'])); };
         $q = function (array $add) use ($keep) { return self::BASE . '?' . h(http_build_query($keep + $add)); };
         $B = self::bot_stats($from, $to, $site);
-        $o = UI::filter(self::BASE, $p, $from, $to, self::bot_field($site)) . self::bot_note($B);
-        if (count($sites) > 1) {
-            $o .= '<div class="web-sites"><a class="pill' . ($site === '' ? ' ok' : '') . '" href="' . $q(array()) . '">Todas las webs</a>';
-            foreach ($sites as $s) {
-                $o .= '<a class="pill' . ($s === $site ? ' ok' : '') . '" href="' . $q(array('web' => $s)) . '">' . h($s) . '</a>';
-            }
-            $o .= '</div>';
-        }
+        $o = UI::filter(self::BASE, $p, $from, $to, self::bot_field($site), self::site_field($sites, $site)) . self::bot_note($B);
         $o .= self::status_card();
         $bounceCmp = $x['bounce'] !== null && $y['bounce'] !== null ? '<div class="d">' . ($x['bounce'] > $y['bounce'] ? '+' : '') . UI::n($x['bounce'] - $y['bounce'], 1) . ' puntos (antes ' . UI::n($y['bounce'], 1) . ' %)</div>' : '';
         $o .= '<div class="kpis">'

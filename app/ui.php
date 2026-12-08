@@ -63,10 +63,10 @@ class UI
         return $o . '</select>';
     }
 
-    /** Barra del periodo. $extra: más campos antes del botón. */
-    public static function filter($action, $p, $from, $to, $extra = '')
+    /** Barra del periodo. $first: campos justo al lado del periodo; $extra: más campos antes del botón. */
+    public static function filter($action, $p, $from, $to, $extra = '', $first = '')
     {
-        return '<form method="get" action="' . h($action) . '" class="card stat-bar"><div class="field"><label for="p">Periodo</label>' . self::select('p', self::PERIODS, $p, 'id="p" data-autosubmit') . '</div>'
+        return '<form method="get" action="' . h($action) . '" class="card stat-bar"><div class="field"><label for="p">Periodo</label>' . self::select('p', self::PERIODS, $p, 'id="p" data-autosubmit') . '</div>' . $first
             . '<div class="field dates dates-a"><label for="desde">Desde</label><input id="desde" type="date" name="desde" value="' . h($from) . '"></div><div class="field dates dates-a"><label for="hasta">Hasta</label><input id="hasta" type="date" name="hasta" value="' . h($to) . '"></div>'
             . $extra . '<button class="btn btn-primary">Ver</button><div class="stat-range">' . self::d($from) . ' – ' . self::d($to) . ' · comparado con el periodo anterior</div></form>';
     }

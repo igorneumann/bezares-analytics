@@ -370,7 +370,7 @@ class Admin
         }
         $code = Web::snippet();
         $box = function ($id, $t, $rows) { return '<textarea class="codebox" id="' . $id . '" rows="' . $rows . '" readonly>' . h($t) . '</textarea><button type="button" class="btn btn-primary btn-sm" data-copy="' . $id . '">Copiar código</button>'; };
-        $got = Web::sites();
+        $got = Web::sites(false);
         $o = (trusted_origins() ? '' : '<div class="alert alert-bad" role="alert">⚠️ Todavía no hay ninguna web autorizada: hasta que añadas la tuya en <a href="/settings">Configuración</a>, no se cuenta ninguna visita.</div>')
             . ($got ? '<p><span class="pill ok">Recibiendo visitas de ' . h(implode(', ', array_slice($got, 0, 3))) . '</span></p>' : '')
             . self::check_card($result)
