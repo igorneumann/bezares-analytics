@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50" width="50" height="50" role="img" aria-labelledby="t-l">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-labelledby="t-l">
   <title id="t-l">Bezares Analytics</title>
-  <!-- Version para fondos claros (rojo Bezares #F5333F). Lienzo de 50 x 50 px, un solo color y fondo transparente: el anagrama BZ de Bezares y tres barras que suben,
-       recortados en un cuadrado redondeado (hermano del icono de Bezares Chat). Geometria dibujada en 256 px y reducida (x 0,1953). -->
+  <!-- Version para fondos claros (rojo Bezares #F5333F). Lienzo de 32 x 32 px, un solo color y fondo transparente: el anagrama BZ de Bezares y tres barras que suben,
+       recortados en un cuadrado redondeado (hermano del icono de Bezares Chat). Geometria dibujada en 256 px y reducida (x 0,125). -->
   <defs>
     <mask id="bza-cut-l" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
       <rect width="256" height="256" fill="#fff"/>
@@ -17,7 +17,7 @@
       </g>
     </mask>
   </defs>
-  <g transform="scale(0.1953125)">
+  <g transform="scale(0.125)">
     <rect x="16" y="16" width="224" height="224" rx="44" fill="#F5333F" mask="url(#bza-cut-l)"/>
   </g>
 </svg>
