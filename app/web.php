@@ -369,6 +369,14 @@ class Web
                 'lang' => $lang, 'screen' => $screen, 'conv' => 0, 'bot' => $bot));
             $v = array('id' => $id, 'pages' => 0, 'secs' => 0, 'site' => $site, 'day' => $day, 'bot' => $bot);
             self::add($v, array('visits' => 1, 'visitors' => $new ? 1 : 0, 'bounces' => 1));
+        } elseif ((int) $v['bot'] === 4) { // apartada por llegar sin pantalla o sin idioma: si esta página los trae, es una persona
+            $lang = strtolower(substr(preg_replace('/[^a-z]/i', '', (string) ($d['l'] ?? '')), 0, 2));
+            $screen = max(0, min(9999, (int) round(((int) ($d['w'] ?? 0)) / 10) * 10));
+            if ($screen > 0 && $lang !== '') {
+                DB::exec('UPDATE web_visits SET screen = ?, lang = ? WHERE id = ?', array($screen, $lang, (int) $v['id']));
+                self::flag($v['id'], 0);
+                $v['bot'] = 0;
+            }
         }
         DB::insert('web_hits', array('visit_id' => (int) $v['id'], 'ts' => $at, 'path' => $path, 'secs' => 0));
         DB::exec('UPDATE web_visits SET pages = pages + 1, last_at = ?, exit_path = ? WHERE id = ?', array($at, $path, (int) $v['id']));

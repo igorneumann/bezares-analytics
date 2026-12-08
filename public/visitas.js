@@ -37,7 +37,9 @@
     if (p === path) return;
     if (path) send({ t: 'x', u: path, s: secs() });
     path = p; shown = 0; since = Date.now();
-    var d = first ? { t: 'p', u: p, r: ref(), q: utm(), w: screen.width || window.innerWidth || document.documentElement.clientWidth || 0, l: n.language || (n.languages && n.languages[0]) || '', z: tz } : { t: 'p', u: p };
+    // pantalla e idioma en todas las páginas: si dos envíos llegan a la vez, el que crea la visita también los lleva
+    var d = { t: 'p', u: p, w: screen.width || window.innerWidth || document.documentElement.clientWidth || 0, l: n.language || (n.languages && n.languages[0]) || '' };
+    if (first) { d.r = ref(); d.q = utm(); d.z = tz; }
     if (first && n.webdriver) d.b = 1; // navegador manejado por un programa: la visita cuenta como sospechosa
     send(d);
     first = false;
