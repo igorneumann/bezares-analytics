@@ -268,7 +268,26 @@ class Web
         $items = $sus . $items;
         $head = $ok ? '<span class="pill ok">Funcionando</span> Última visita contada: ' . h(self::ago($ok)) . (!empty($d['site']) ? ' · ' . h($d['site']) : '') . ' · <a href="/install#comprobar">Comprobar la instalación</a>'
             : '<span class="pill' . (isset($r['origin']) ? ' no' : '') . '">Sin visitas todavía</span> Todavía no se ha contado ninguna visita. ' . (trusted_origins() ? 'Instala el código en tu web y <a href="/install#comprobar">compruébalo</a>.' : 'Primero añade tu web en <a href="/settings">Configuración</a>.');
-        return '<div class="card web-status"><p class="web-status-h">' . $head . '</p>' . ($items !== '' ? '<ul>' . $items . '</ul>' : '') . '</div>';
+        return '<div class="card web-status"><p class="web-status-h">' . $head . '</p>' . ($items !== '' ? '<ul>' . $items . '</ul>' : '') . self::recent() . '</div>';
+    }
+
+    /** Las últimas visitas recibidas, con lo que mandó el navegador y si se apartó (para ver por qué una visita no cuenta). */
+    private static function recent()
+    {
+        try {
+            $rows = DB::rows('SELECT site, started_at, last_at, pages, secs, browser, os, device, screen, lang, bot FROM web_visits ORDER BY id DESC LIMIT 10');
+        } catch (Throwable $e) {
+            return '';
+        }
+        if (!$rows) {
+            return '';
+        }
+        return '<details class="web-recent"><summary>Últimas visitas recibidas</summary>' . UI::table(array('Hora', 'Web', 'Navegador', 'Páginas', 'Segundos', 'Pantalla', 'Idioma', 'Cuenta como'), array_map(function ($r) {
+            $why = self::BOT_WHY[(int) $r['bot']] ?? null;
+            return array(h(date('d/m H:i', strtotime($r['started_at']))), h($r['site']), h(trim($r['browser'] . ' · ' . $r['os'], ' ·')),
+                UI::n($r['pages']), UI::n($r['secs']), $r['screen'] ? UI::n($r['screen']) . ' px' : '<b>0</b>', $r['lang'] !== '' ? h($r['lang']) : '<b>—</b>',
+                $why ? '<span class="pill no">Sospechosa</span> ' . h($why[0]) : '<span class="pill ok">Persona</span>');
+        }, $rows)) . '</details>';
     }
 
     /** [nombre, tipo] si el navegador es un robot que se presenta como tal; null si no. */

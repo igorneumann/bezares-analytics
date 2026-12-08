@@ -211,3 +211,4 @@ details>summary.btn::-webkit-details-marker{display:none}
 .checks small{color:var(--muted);font-size:calc(13px*var(--fs))}
 .ck-i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:calc(13px*var(--fs));color:#fff;margin-top:1px}
 .ck-ok .ck-i{background:var(--ok)}.ck-warn .ck-i{background:#d97706}.ck-bad .ck-i{background:var(--bad)}
+.web-recent{margin-top:12px}.web-recent summary{cursor:pointer;color:var(--muted);font-size:calc(13px*var(--fs))}.web-recent .tw{margin-top:8px;overflow-x:auto}.web-recent th,.web-recent td{white-space:nowrap;font-size:calc(13px*var(--fs))}
