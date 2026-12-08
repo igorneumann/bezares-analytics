@@ -37,7 +37,7 @@
     if (p === path) return;
     if (path) send({ t: 'x', u: path, s: secs() });
     path = p; shown = 0; since = Date.now();
-    var d = first ? { t: 'p', u: p, r: ref(), q: utm(), w: screen.width, l: n.language, z: tz } : { t: 'p', u: p };
+    var d = first ? { t: 'p', u: p, r: ref(), q: utm(), w: screen.width || window.innerWidth || document.documentElement.clientWidth || 0, l: n.language || (n.languages && n.languages[0]) || '', z: tz } : { t: 'p', u: p };
     if (first && n.webdriver) d.b = 1; // navegador manejado por un programa: la visita cuenta como sospechosa
     send(d);
     first = false;
@@ -74,5 +74,6 @@
     $(document).on('gform_confirmation_loaded', function (e, id) { conv('form', id ? 'gform_' + id : ''); }); // Gravity Forms
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', jq); else jq();
-  page();
+  // una página que el navegador carga por adelantado (al escribir en la barra de direcciones) no es una visita hasta que se ve
+  if (document.prerendering) document.addEventListener('prerenderingchange', page, { once: true }); else page();
 })();

@@ -49,7 +49,7 @@ class Web
         1 => array('Navegador automatizado', 'El navegador dice que lo maneja un programa.'),
         2 => array('Demasiado rápido', 'Más de 20 páginas en un minuto.'),
         3 => array('Sin señales de una persona', 'Tres páginas o más sin un solo segundo a la vista.'), // si luego llegan segundos a la vista (pestañas de fondo), vuelve a ser de una persona
-        4 => array('Pantalla imposible', 'Sin tamaño de pantalla o sin idioma del navegador.'),
+        4 => array('Pantalla imposible', 'Sin tamaño de pantalla o sin idioma del navegador (si luego se ve la página, vuelve a ser de una persona).'),
     );
     const FAST_PAGES = 20;
     const KINDS = array('form' => 'Formulario enviado', 'chat' => 'Chat abierto', 'cita' => 'Cita pedida', 'custom' => 'Conversión propia');
@@ -372,7 +372,7 @@ class Web
             return;
         }
         $add = $secs - (int) $h['secs'];
-        if ((int) ($v['bot'] ?? 0) === 3) { // «sin señales»: era una pestaña de fondo; ahora alguien la mira, así que es una persona
+        if (in_array((int) ($v['bot'] ?? 0), array(3, 4), true)) { // «sin señales» o «pantalla imposible» (pestaña cargada sin verse): ahora alguien la mira, así que es una persona
             self::flag($v['id'], 0);
             $v['bot'] = 0;
         }
