@@ -24,5 +24,6 @@ if ($path === '/visitas') {
 }
 
 enforce_https();
+require dirname(__DIR__) . '/app/check.php';
 require dirname(__DIR__) . '/app/admin.php';
 Admin::handle($method, $path);

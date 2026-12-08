@@ -173,7 +173,7 @@ class Admin
                 self::layout('Visitas', 'De dónde llegan, qué miran y cuántas acaban en contacto. Sin cookies.', $o, $me, $actions);
                 break;
             case '/install':
-                self::install($me);
+                self::install($method, $me);
                 break;
             case '/settings':
                 self::settings($method, $me);
@@ -337,13 +337,43 @@ class Admin
 
     /* ------------------------------------------------------------ instalar en la web */
 
-    private static function install(array $me)
+    /** «Comprobar la instalación»: una web autorizada y, si se quiere, una página suya. */
+    private static function check_card($result)
     {
+        $origins = trusted_origins();
+        if (!$origins) {
+            return '';
+        }
+        $sel = '<select name="origin" id="ck-o" aria-label="Web">';
+        foreach ($origins as $o) {
+            $sel .= '<option value="' . h($o) . '"' . (post('origin') === $o ? ' selected' : '') . '>' . h(preg_replace('#^https?://#', '', $o)) . '</option>';
+        }
+        $sel .= '</select>';
+        return '<form method="post" action="/install#resultado" class="card check-form" id="comprobar">' . self::csrf_field() . '<input type="hidden" name="accion" value="check">'
+            . '<h2>Comprobar la instalación</h2><p class="muted">Abre la página como un visitante y mira si lleva el código de seguimiento (del plugin o puesto a mano), si manda las visitas a este servidor, qué versión del plugin tiene y cuándo llegó la última visita.</p>'
+            . '<div class="check-row"><div class="field"><label for="ck-o">Web</label>' . (count($origins) > 1 ? $sel : '<input type="hidden" name="origin" value="' . h($origins[0]) . '"><input type="text" id="ck-o" value="' . h(preg_replace('#^https?://#', '', $origins[0])) . '" readonly>') . '</div>'
+            . '<div class="field"><label for="ck-p">Página <span class="muted">(opcional)</span></label><input type="text" id="ck-p" name="path" placeholder="/" value="' . h(post('path')) . '"></div>'
+            . '<button class="btn btn-primary">Comprobar</button></div></form>' . ($result ? Check::html($result) : '');
+    }
+
+    private static function install($method, array $me)
+    {
+        $result = null;
+        if ($method === 'POST' && post('accion') === 'check') {
+            if (!rate_limit('check', 20, 600)) {
+                self::flash('Demasiadas comprobaciones seguidas. Espera unos minutos.', true);
+            } else {
+                $origin = in_array(post('origin'), trusted_origins(), true) ? post('origin') : '';
+                $path = '/' . ltrim(preg_replace('#^https?://[^/]+#i', '', post('path')), '/');
+                $result = $origin !== '' ? Check::run($origin . $path) : array('bad', post('origin'), array(array('bad', 'Esa web no está entre las autorizadas', '')));
+            }
+        }
         $code = Web::snippet();
         $box = function ($id, $t, $rows) { return '<textarea class="codebox" id="' . $id . '" rows="' . $rows . '" readonly>' . h($t) . '</textarea><button type="button" class="btn btn-primary btn-sm" data-copy="' . $id . '">Copiar código</button>'; };
         $got = Web::sites();
         $o = (trusted_origins() ? '' : '<div class="alert alert-bad" role="alert">⚠️ Todavía no hay ninguna web autorizada: hasta que añadas la tuya en <a href="/settings">Configuración</a>, no se cuenta ninguna visita.</div>')
             . ($got ? '<p><span class="pill ok">Recibiendo visitas de ' . h(implode(', ', array_slice($got, 0, 3))) . '</span></p>' : '')
+            . self::check_card($result)
             . '<div class="two"><div>'
             . '<div class="card"><h2>WordPress (recomendado)</h2><p>El plugin <b>Bezares Chat Widget</b> (el mismo del chat, versión 1.2 o posterior) añade el código solo. En <b>Ajustes → Bezares Chat</b> deja marcada la casilla <b>«Contar las visitas en Bezares Analytics»</b>.</p>'
             . '<h3>Con Complianz</h3><p>El plugin lo detecta: por defecto el código <b>espera a que el visitante acepte las estadísticas</b> en el aviso de cookies de Complianz y deja de contar si las rechaza o retira el permiso. Si prefieres contar a todos (no usa cookies ni guarda nada en el navegador), elige «Contar siempre» en los ajustes del plugin.</p>'

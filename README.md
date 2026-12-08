@@ -37,8 +37,9 @@ PHP 7.4+ (`pdo_mysql`, `json`, `mbstring`), MySQL 5.7+ / MariaDB 10.3+, Apache c
 3. Copia `config.sample.php` como **`config.php`** y rellena la base de datos, `base_url`, una `setup_key` larga y un `secret` aleatorio.
 4. Abre `https://analytics.bezares.com/`: se crean las tablas y te pide la `setup_key` para crear el **primer usuario**.
 5. En **Configuración**, añade la web: `https://www.bezares.com`.
-6. En WordPress, actualiza **Bezares Chat Widget** a la 1.2.0 y deja marcada «Contar las visitas en Bezares Analytics» (Ajustes → Bezares Chat). Para otra web, pega el código de **Instalar**.
+6. En WordPress, actualiza **Bezares Chat Widget** a la 1.2.1 y deja marcada «Contar las visitas en Bezares Analytics» (Ajustes → Bezares Chat). Para otra web, pega el código de **Instalar**.
 7. En Complianz, añade un servicio de estadísticas «Bezares Analytics» (sin cookies) para que salga en la política de cookies.
+8. En **Instalar → Comprobar la instalación**, elige la web (y si quieres una página) y pulsa **Comprobar**: abre la página como un visitante y dice si lleva el código (del plugin, esperando a Complianz o puesto a mano), qué versión del plugin, si manda las visitas a este servidor, si hay un plugin de caché que vaciar y cuándo llegó la última visita. Solo comprueba webs autorizadas, no sigue redirecciones a otras webs y, con `force_https`, no abre direcciones internas.
 
 ### Mostrar el panel dentro de otra web (iframe)
 

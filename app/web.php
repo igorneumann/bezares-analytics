@@ -246,8 +246,8 @@ class Web
         } catch (Throwable $e) {
         }
         $items = $sus . $items;
-        $head = $ok ? '<span class="pill ok">Funcionando</span> Última visita contada: ' . h(self::ago($ok)) . (!empty($d['site']) ? ' · ' . h($d['site']) : '')
-            : '<span class="pill' . (isset($r['origin']) ? ' no' : '') . '">Sin visitas todavía</span> Todavía no se ha contado ninguna visita. ' . (trusted_origins() ? 'Instala el código en tu web (menú «Instalar»).' : 'Primero añade tu web en <a href="/settings">Configuración</a>.');
+        $head = $ok ? '<span class="pill ok">Funcionando</span> Última visita contada: ' . h(self::ago($ok)) . (!empty($d['site']) ? ' · ' . h($d['site']) : '') . ' · <a href="/install#comprobar">Comprobar la instalación</a>'
+            : '<span class="pill' . (isset($r['origin']) ? ' no' : '') . '">Sin visitas todavía</span> Todavía no se ha contado ninguna visita. ' . (trusted_origins() ? 'Instala el código en tu web y <a href="/install#comprobar">compruébalo</a>.' : 'Primero añade tu web en <a href="/settings">Configuración</a>.');
         return '<div class="card web-status"><p class="web-status-h">' . $head . '</p>' . ($items !== '' ? '<ul>' . $items . '</ul>' : '') . '</div>';
     }
 

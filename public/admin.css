@@ -201,3 +201,13 @@ details>summary.btn::-webkit-details-marker{display:none}
 .chx-sr{position:absolute;top:0;left:0;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 .chx-empty{color:var(--muted);margin:0;padding:20px 0;text-align:center}
 .two .tw table{min-width:0}
+/* Comprobar la instalación */
+.check-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.check-row .field{margin:0;flex:1;min-width:200px}
+.alert-warn{background:var(--warn-l);color:#6b3300}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.checks li:last-child{border-bottom:0}
+.checks small{color:var(--muted);font-size:calc(13px*var(--fs))}
+.ck-i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:calc(13px*var(--fs));color:#fff;margin-top:1px}
+.ck-ok .ck-i{background:var(--ok)}.ck-warn .ck-i{background:#d97706}.ck-bad .ck-i{background:var(--bad)}
