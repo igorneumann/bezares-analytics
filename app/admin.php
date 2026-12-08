@@ -383,7 +383,7 @@ class Admin
         }
         $extra = (array) cfg('allowed_origins', array());
         $o = '<form method="post" class="card">' . self::csrf_field() . '<h2>Webs autorizadas</h2>'
-            . '<p class="muted">Solo se cuentan las visitas de estas webs (con o sin www, por http o https). Una por línea.</p>'
+            . '<p class="muted">Solo se cuentan las visitas de estas webs (con o sin www, por http o https). Una por línea. Esta lista no deja mostrar el panel dentro de otra web: eso va en «Mostrar el panel en otras webs», aquí debajo.</p>'
             . '<div class="field"><textarea name="origins" rows="5" placeholder="https://www.bezares.com" aria-label="Webs autorizadas">' . h((string) Settings::get('origins', '')) . '</textarea>'
             . ($extra ? '<small>Además, desde config.php: ' . h(implode(', ', $extra)) . '</small>' : '') . '</div>'
             . '<button class="btn btn-primary">Guardar</button></form>'
