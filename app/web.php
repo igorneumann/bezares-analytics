@@ -86,7 +86,8 @@ class Web
                 }
             }
         } catch (Throwable $e) {
-            log_error('Visitas: ' . $e->getMessage());
+            log_error('Visitas: ' . $e->getMessage() . ' · ' . basename($e->getFile()) . ':' . $e->getLine());
+            self::failed($e);
         }
         http_response_code(204);
         header('Cache-Control: no-store');
@@ -188,6 +189,21 @@ class Web
         }
     }
 
+    /** Un error al guardar una visita: se apunta para enseñarlo en la pantalla (como mucho uno cada 30 s). */
+    private static function failed(Throwable $e)
+    {
+        try {
+            $d = Settings::get('diag');
+            $d = is_array($d) ? $d : array();
+            if ((int) ($d['err']['at'] ?? 0) > time() - 30) {
+                return;
+            }
+            $d['err'] = array('at' => time(), 'msg' => mb_substr($e->getMessage(), 0, 300) . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')');
+            Settings::set('diag', $d);
+        } catch (Throwable $e2) {
+        }
+    }
+
     /** Última página vista contada (como mucho una escritura por minuto). */
     private static function seen($site)
     {
@@ -236,6 +252,10 @@ class Web
             $items .= '<li>Se ha pasado el límite de envíos desde una misma dirección (240 cada 10 minutos): lo que pasa del límite no se cuenta. <span class="muted">(' . h(self::ago((int) $r['rate']['at'])) . ')</span></li>';
         }
         $ok = (int) ($d['ok'] ?? 0);
+        $err = (array) ($d['err'] ?? array());
+        if ((int) ($err['at'] ?? 0) >= $since && (int) $err['at'] > $ok) {
+            $items = '<li class="bad"><b>Llegan visitas, pero no se han podido guardar por un error del servidor.</b> <span class="muted">(' . h(self::ago((int) $err['at'])) . ')</span><br><code>' . h((string) ($err['msg'] ?? '')) . '</code></li>' . $items;
+        }
         $sus = '';
         try { // la última visita, si se apartó como sospechosa: no sale en las cifras de personas
             $last = $ok ? DB::row('SELECT bot FROM web_visits ORDER BY id DESC LIMIT 1') : null;
