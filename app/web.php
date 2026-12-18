@@ -286,17 +286,23 @@ class Web
         if ($bot) { // el aviso de robots va en la misma línea: resumido arriba y entero al desplegar
             $items = '<li>' . $bot['full'] . ' <a href="#robots">Ver los robots</a></li>' . $items;
         }
-        $head = $ok ? '<span class="pill ok">Funcionando</span> Última visita contada: ' . h(self::ago($ok)) . (!empty($d['site']) ? ' · ' . h($d['site']) : '') . ' · <a href="/install#comprobar">Comprobar la instalación</a>'
+        $head = $ok ? '<span class="pill ok">Funcionando</span> Última visita contada: ' . h(self::ago($ok)) . (!empty($d['site']) ? ' · ' . h($d['site']) : '')
             : '<span class="pill' . (isset($r['origin']) ? ' no' : '') . '">Sin visitas todavía</span> Todavía no se ha contado ninguna visita. ' . (trusted_origins() ? 'Instala el código en tu web y <a href="/install#comprobar">compruébalo</a>.' : 'Primero añade tu web en <a href="/settings">Configuración</a>.');
+        if (strpos($items, 'class="bad"') !== false) { // cerrado, el aviso tiene que verse en la línea
+            $head = str_replace('<span class="pill ok">Funcionando</span>', '<span class="pill no">Hay algo que revisar</span>', $head);
+        }
         if ($bot) {
             $head .= '<span class="web-status-bots"><span aria-hidden="true">🤖</span> ' . $bot['short'] . '</span>';
+        }
+        if ($ok) { // «Comprobar la instalación», dentro: la línea cerrada no pasa de una
+            $items .= '<li><a href="/install#comprobar">Comprobar la instalación</a></li>';
         }
         $more = ($items !== '' ? '<ul>' . $items . '</ul>' : '') . self::recent();
         if ($more === '') {
             return '<div class="card web-status"><p class="web-status-h">' . $head . '</p></div>';
         }
-        // una línea que se despliega; se abre sola si hay algo que arreglar (una web sin autorizar, un error al guardar)
-        return '<details class="card web-status"' . (strpos($items, 'class="bad"') !== false ? ' open' : '') . '><summary class="web-status-h">' . $head . '</summary>' . $more . '</details>';
+        // una línea que se despliega; cerrada por defecto (si hay algo que arreglar, la píldora lo dice en rojo)
+        return '<details class="card web-status"><summary class="web-status-h">' . $head . '</summary>' . $more . '</details>';
     }
 
     /** Las últimas visitas recibidas, con lo que mandó el navegador y si se apartó (para ver por qué una visita no cuenta). */
