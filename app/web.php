@@ -247,7 +247,7 @@ class Web
     }
 
     /** «Estado del código»: la última visita contada y, de los últimos 14 días, lo que ha llegado y no se cuenta. */
-    private static function status_card()
+    private static function status_card($bot = null)
     {
         $d = Settings::get('diag');
         $d = is_array($d) ? $d : array();
@@ -283,8 +283,14 @@ class Web
         } catch (Throwable $e) {
         }
         $items = $sus . $items;
+        if ($bot) { // el aviso de robots va en la misma línea: resumido arriba y entero al desplegar
+            $items = '<li>' . $bot['full'] . ' <a href="#robots">Ver los robots</a></li>' . $items;
+        }
         $head = $ok ? '<span class="pill ok">Funcionando</span> Última visita contada: ' . h(self::ago($ok)) . (!empty($d['site']) ? ' · ' . h($d['site']) : '') . ' · <a href="/install#comprobar">Comprobar la instalación</a>'
             : '<span class="pill' . (isset($r['origin']) ? ' no' : '') . '">Sin visitas todavía</span> Todavía no se ha contado ninguna visita. ' . (trusted_origins() ? 'Instala el código en tu web y <a href="/install#comprobar">compruébalo</a>.' : 'Primero añade tu web en <a href="/settings">Configuración</a>.');
+        if ($bot) {
+            $head .= '<span class="web-status-bots"><span aria-hidden="true">🤖</span> ' . $bot['short'] . '</span>';
+        }
         $more = ($items !== '' ? '<ul>' . $items . '</ul>' : '') . self::recent();
         if ($more === '') {
             return '<div class="card web-status"><p class="web-status-h">' . $head . '</p></div>';
@@ -776,7 +782,7 @@ class Web
     private static function bot_note(array $B)
     {
         if (!$B['known'] && !$B['sus']) {
-            return '';
+            return null;
         }
         $sus = $B['sus'] === 1 ? '1 visita sospechosa' : UI::n($B['sus']) . ' visitas sospechosas';
         $t = array(
@@ -784,7 +790,12 @@ class Web
             'todo' => 'Las cifras incluyen <b>' . $sus . '</b>: el rebote y el tiempo medio salen peor de lo que son.',
             'sus' => 'Ves solo las visitas sospechosas: sirve para comprobar que el filtro no aparta a personas.',
         )[self::$mode];
-        return '<p class="bot-note"><span aria-hidden="true">🤖</span><span>' . $t . '</span><a href="#robots">Ver los robots</a></p>';
+        $short = array(
+            'humanos' => '<b>' . UI::n($B['sus']) . '</b> sospechosas y ' . UI::n($B['known']) . ' páginas de robots apartadas',
+            'todo' => 'Incluye <b>' . $sus . '</b>',
+            'sus' => 'Solo visitas sospechosas',
+        )[self::$mode];
+        return array('short' => $short, 'full' => $t);
     }
 
     private static function bot_card(array $B)
@@ -898,8 +909,8 @@ class Web
         $pad = function ($s) use ($T) { return array_slice(array_pad($s, count($T['labels']), 0), 0, count($T['labels'])); };
         $q = function (array $add) use ($keep) { return self::BASE . '?' . h(http_build_query($keep + $add)); };
         $B = self::bot_stats($from, $to, $site);
-        $o = UI::filter(self::BASE, $p, $from, $to, self::bot_field($site), self::site_field($sites, $site)) . self::bot_note($B);
-        $o .= self::status_card();
+        $o = UI::filter(self::BASE, $p, $from, $to, self::bot_field($site), self::site_field($sites, $site));
+        $o .= self::status_card(self::bot_note($B));
         $bounceCmp = $x['bounce'] !== null && $y['bounce'] !== null ? '<div class="d">' . ($x['bounce'] > $y['bounce'] ? '+' : '') . UI::n($x['bounce'] - $y['bounce'], 1) . ' puntos (antes ' . UI::n($y['bounce'], 1) . ' %)</div>' : '';
         $o .= '<div class="kpis">'
             . '<div class="kpi web-live" data-web-live="' . $q(array('ahora' => 1) + ($site !== '' ? array('web' => $site) : array())) . '"><div class="v"><span class="web-dot" aria-hidden="true"></span><span data-live-n>' . UI::n($L['n']) . '</span></div><div class="l">Ahora en la web</div><div class="s">Actividad en los últimos ' . self::LIVE_MIN . ' minutos</div></div>'
